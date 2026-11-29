@@ -271,11 +271,10 @@ export function AdminPanel({
                     />
                     {' '}Visible en catálogo
                   </label>
-                  <div>
+                  <div className="formActions">
                     <button className="primary" disabled={savingProduct}>
                       {savingProduct ? 'Guardando…' : 'Guardar'}
                     </button>
-                    {' '}
                     <button type="button" className="outline" disabled={savingProduct} onClick={() => setEditing(null)}>
                       Cancelar
                     </button>
