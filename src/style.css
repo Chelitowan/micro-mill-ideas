@@ -883,6 +883,13 @@ footer small {
   gap: 10px;
 }
 
+.priceHint {
+  display: block;
+  margin: 8px 0 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
 .editForm label {
   font-size: 12px;
   color: var(--muted);

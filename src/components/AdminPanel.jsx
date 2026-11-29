@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Package, ClipboardList, Plus, Trash2, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase, supabaseConfigMessage } from '../lib/supabase';
-import { formatMoney } from '../utils/format';
+import { formatMoney, formatPriceInput, parsePriceInput } from '../utils/format';
 
 export function AdminPanel({
   isLoggedIn,
@@ -84,9 +84,9 @@ export function AdminPanel({
   async function saveProduct(event) {
     event.preventDefault();
     setActionError('');
-    const price = Number(editing.price);
-    if (!Number.isFinite(price) || price < 0) {
-      setActionError('Ingresá un precio válido, mayor o igual a cero.');
+    const price = parsePriceInput(editing.price);
+    if (!Number.isFinite(price) || price < 0 || price > 9999999999.99) {
+      setActionError('Ingresá un precio válido. Ejemplo: 23.000 o 23.000,50.');
       return;
     }
 
@@ -212,7 +212,7 @@ export function AdminPanel({
                   onClick={() => setEditing({
                     name: '',
                     category: 'Prendas',
-                    price: 0,
+                    price: formatPriceInput(0),
                     description: '',
                     image: '',
                     active: true
@@ -237,13 +237,17 @@ export function AdminPanel({
                       onChange={(event) => setEditing({ ...editing, category: event.target.value })}
                     />
                     <input
-                      type="number"
-                      min="0"
-                      max="9999999999.99"
-                      step="0.01"
-                      placeholder="Precio"
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="Precio (ej: 23.000)"
                       value={editing.price}
                       onChange={(event) => setEditing({ ...editing, price: event.target.value })}
+                      onBlur={() => setEditing((current) => {
+                        const parsed = parsePriceInput(current.price);
+                        return Number.isFinite(parsed) && parsed >= 0
+                          ? { ...current, price: formatPriceInput(parsed) }
+                          : current;
+                      })}
                     />
                     <input
                       placeholder="URL HTTPS o nombre de imagen local"
@@ -251,6 +255,9 @@ export function AdminPanel({
                       onChange={(event) => setEditing({ ...editing, image: event.target.value })}
                     />
                   </div>
+                  <small className="priceHint">
+                    Formato argentino: punto para miles y coma para decimales. Ej: 23.000 o 23.000,50
+                  </small>
                   <textarea
                     placeholder="Descripción"
                     value={editing.description}
@@ -289,7 +296,7 @@ export function AdminPanel({
                           {product.category} · {product.price ? formatMoney(product.price) : 'Precio a consultar'} · {product.active ? 'Visible' : 'Oculto'}
                         </small>
                       </div>
-                      <button type="button" className="outline" onClick={() => setEditing({ ...product })}>
+                      <button type="button" className="outline" onClick={() => setEditing({ ...product, price: formatPriceInput(product.price) })}>
                         Editar
                       </button>
                       <button

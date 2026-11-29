@@ -41,6 +41,8 @@ pedidos ni ingresar al panel.
 
 6. Ejecuta `npm run dev`, inicia sesión desde el botón de copyright del pie de página y completa
    los precios restantes en Administración antes de aceptar pedidos reales.
+   Los precios se cargan en formato argentino: `23.000` significa veintitrés mil y los decimales
+   se escriben con coma (`23.000,50`). Para verificar la conversión, ejecuta `npm test`.
 
 La migración inicial conserva los precios locales conocidos: producto 1 = 23, producto 6 = 4 y
 producto 12 = 28. Los demás comienzan en 0 (se muestran como “Consultar precio”); actualízalos
