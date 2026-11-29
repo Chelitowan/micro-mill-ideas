@@ -72,6 +72,7 @@ migración.
 ## Catálogo e imágenes
 
 - El catálogo inicial y las imágenes de demostración están definidos en `src/data/products.js`.
+- El catálogo se agrupa en secciones: Textil, Polímero, Cerámica, Metal y Otros. Las reglas están en `src/data/productGroups.js` y usan nombre, descripción y categoría, así que los productos nuevos se acomodan automáticamente. Si uno cae en una sección incorrecta, agregá su nombre exacto a `NAME_OVERRIDES` en ese archivo.
 - Una vez conectado Supabase, el catálogo y sus precios se administran desde el panel.
 - Las imágenes incluidas se resuelven desde `img/catalogo/`; el panel también acepta una URL HTTPS
   o una clave/nombre de imagen.

@@ -6,21 +6,49 @@ function product(id, name, category, description = '') {
   return { id, name, category, description };
 }
 
-test('clasifica los productos por material', () => {
-  assert.equal(getProductGroup(product(1, 'Remera modal', 'Prendas')), 'textil');
-  assert.equal(getProductGroup(product(2, 'Buzo canguro', 'Prendas')), 'textil');
-  assert.equal(getProductGroup(product(3, 'Taza de polímero', 'Objetos')), 'sublimable');
-  assert.equal(getProductGroup(product(4, 'Taza mágica', 'Objetos')), 'ceramica');
-  assert.equal(getProductGroup(product(5, 'Jarro térmico de polímero', 'Objetos')), 'sublimable');
-  assert.equal(getProductGroup(product(6, 'Termo 1 litro', 'Metal')), 'metal');
-  assert.equal(getProductGroup(product(7, 'Producto sin material', '')), 'otros');
+test('clasifica el textil según pidió el negocio', () => {
+  const names = [
+    'Remera spun adulto',
+    'Remera modal',
+    'Remera de algodón',
+    'Chomba de algodón',
+    'Buzo canguro',
+    'Campera de algodón adulto',
+    'Almohadón 30 × 30',
+    'Bolso morral',
+    'Botinero',
+    'Cartucheras',
+    'Mochilas',
+    'Set de jardín',
+    'Palanquera'
+  ];
+
+  for (const name of names) {
+    assert.equal(getProductGroup(product(1, name, 'Objetos')), 'textil', name);
+  }
+});
+
+test('clasifica polímero, cerámica, metal y otros', () => {
+  assert.equal(getProductGroup(product(1, 'Taza de polímero', 'Objetos')), 'polimero');
+  assert.equal(getProductGroup(product(2, 'Mate de polímero', 'Objetos')), 'polimero');
+  assert.equal(getProductGroup(product(3, 'Jarro térmico de polímero', 'Objetos')), 'polimero');
+  assert.equal(getProductGroup(product(4, 'Llavero camiseta', 'Accesorios')), 'polimero');
+  assert.equal(getProductGroup(product(5, 'Medallas de polímero', 'Accesorios')), 'polimero');
+  assert.equal(getProductGroup(product(6, 'Rompecabezas de polímero', 'Objetos')), 'polimero');
+
+  assert.equal(getProductGroup(product(7, 'Taza mágica', 'Objetos')), 'ceramica');
+  assert.equal(getProductGroup(product(8, 'Termo 1 litro', 'Metal')), 'metal');
+
+  assert.equal(getProductGroup(product(9, 'Cartón sublimable A4', 'Objetos')), 'otros');
+  assert.equal(getProductGroup(product(10, 'Stickers', 'Accesorios')), 'otros');
+  assert.equal(getProductGroup(product(11, 'Producto sin material', '')), 'otros');
 });
 
 test('respeta un grupo asignado explícitamente', () => {
   assert.equal(getProductGroup({ name: 'Taza rara', group: 'ceramica', category: 'Objetos' }), 'ceramica');
 });
 
-test('ordena textil, sublimables, cerámica y metal en ese orden', () => {
+test('ordena textil, polímero, cerámica, metal y otros en ese orden', () => {
   const products = [
     product(24, 'Chop esmerilado', 'Objetos'),
     product(12, 'Chomba de algodón', 'Prendas'),
@@ -30,12 +58,13 @@ test('ordena textil, sublimables, cerámica y metal en ese orden', () => {
     product(19, 'Remera modal', 'Prendas'),
     product(4, 'Taza de polímero', 'Objetos'),
     product(2, 'Buzo canguro', 'Prendas'),
-    product(3, 'Campera de algodón adulto', 'Prendas')
+    product(3, 'Campera de algodón adulto', 'Prendas'),
+    product(6, 'Cartón sublimable A4', 'Objetos')
   ];
 
   assert.deepEqual(
     sortProducts(products).map((item) => item.id),
-    [19, 1, 12, 2, 3, 4, 24, 23, 30]
+    [19, 1, 12, 2, 3, 4, 23, 30, 6, 24]
   );
 });
 
@@ -43,12 +72,15 @@ test('arma las secciones con etiquetas y sin grupos vacíos', () => {
   const products = [
     product(4, 'Taza de polímero', 'Objetos'),
     product(19, 'Remera modal', 'Prendas'),
-    product(23, 'Taza mágica', 'Objetos')
+    product(23, 'Taza mágica', 'Objetos'),
+    product(30, 'Termo 1 litro', 'Metal'),
+    product(6, 'Cartón sublimable A4', 'Objetos'),
+    product(7, 'Stickers', 'Accesorios')
   ];
 
   assert.deepEqual(
     groupProducts(products).map((group) => [group.label, group.products.length]),
-    [['Textil', 1], ['Sublimables', 1], ['Cerámica', 1]]
+    [['Textil', 1], ['Polímero', 1], ['Cerámica', 1], ['Metal', 1], ['Otros', 2]]
   );
 });
 

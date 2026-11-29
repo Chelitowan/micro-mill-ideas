@@ -1,29 +1,37 @@
-const GROUP_ORDER = ['textil', 'sublimable', 'ceramica', 'metal', 'otros'];
+const GROUP_ORDER = ['textil', 'polimero', 'ceramica', 'metal', 'otros'];
 
 const GROUP_LABELS = {
   textil: 'Textil',
-  sublimable: 'Sublimables',
+  polimero: 'Polímero',
   ceramica: 'Cerámica',
   metal: 'Metal',
   otros: 'Otros'
 };
 
+// Si un producto nuevo cae en "Otros" pero debe estar en otra sección,
+// agregá su nombre exacto acá (en minúsculas).
+const NAME_OVERRIDES = {
+  // 'taza térmica': 'metal'
+};
+
+const OTROS_MATCHERS = /cart[oó]n|sticker|chop|vidrio|esmerilado/i;
+
 const MATERIAL_MATCHERS = [
   ['ceramica', /cer[aá]mica|porcelana|loza|taza m[aá]gica/i],
-  ['metal', /metal|acero|aluminio|termo\b/i],
-  ['sublimable', /pol[ií]mero|sublima|esmerilado|vidrio/i],
-  ['textil', /remera|chomba|buzo|campera|musculosa|spun|modal|algod[oó]n/i],
+  ['metal', /metal|acero|aluminio|\btermo\b/i],
+  ['polimero', /pol[ií]mero|\bllavero|\bmedalla|rompecabezas/i],
   [
-    'sublimable',
-    /sticker|almohad[oó]n|llavero|medalla|rompecabezas|cartuchera|mochila|bolso|botinero|palanquera|set de jard[ií]n|cart[oó]n/i
-  ]
+    'textil',
+    /remera|chomba|buzo|campera|musculosa|spun|modal|almohad[oó]n|bolso|morral|botinero|cartuchera|mochila|set de jard[ií]n|palanquera|gorra/i
+  ],
+  ['polimero', /\btaza\b|\bmate\b|\bjarro\b/i]
 ];
 
 const CATEGORY_MATCHERS = [
   ['textil', /textil|prenda|indumentaria|ropa/i],
   ['ceramica', /cer[aá]mica|porcelana|loza/i],
   ['metal', /metal|acero|aluminio/i],
-  ['sublimable', /sublima|pol[ií]mero|accesorio|objeto|hogar/i]
+  ['polimero', /pol[ií]mero|sublimable/i]
 ];
 
 const TEXTIL_PRIORITY = [
@@ -39,7 +47,12 @@ const TEXTIL_PRIORITY = [
 export function getProductGroup(product) {
   if (GROUP_ORDER.includes(product?.group)) return product.group;
 
+  const name = typeof product?.name === 'string' ? product.name.trim().toLowerCase() : '';
+  if (NAME_OVERRIDES[name]) return NAME_OVERRIDES[name];
+
   const searchable = `${product?.name ?? ''} ${product?.description ?? ''}`;
+  if (OTROS_MATCHERS.test(searchable)) return 'otros';
+
   const materialMatch = MATERIAL_MATCHERS.find(([, pattern]) => pattern.test(searchable));
   if (materialMatch) return materialMatch[0];
 
