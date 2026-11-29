@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { ShoppingBag, Search, Plus, Minus, MessageCircle, ImagePlus } from 'lucide-react';
-import { WA_NUMBER } from '../config';
 import { resolveProductImage } from '../data/products';
 import { formatMoney } from '../utils/format';
+import { buildWhatsappUrl } from '../utils/whatsapp';
 
 export function Storefront({
   visibleProducts,
@@ -58,17 +58,7 @@ export function Storefront({
         customer,
         items: cart.map((item) => ({ id: item.id, qty: item.qty }))
       });
-      const itemsText = cart
-        .map((item) => `• ${item.name} x${item.qty}`)
-        .join('\n');
-      const text = [
-        `Hola M.I.L.L. Ideas! Registré el pedido ${orderId}.`,
-        '',
-        itemsText,
-        '',
-        '¿Me confirman disponibilidad y plazo?'
-      ].join('\n');
-      const url = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
+      const url = buildWhatsappUrl(orderId, cart, customer.notes);
 
       setCart([]);
       setCustomer({ name: '', phone: '', notes: '' });
@@ -262,7 +252,7 @@ export function Storefront({
             onChange={(event) => setCustomer({ ...customer, phone: event.target.value })}
           />
           <textarea
-            placeholder="Contanos tu idea, talle, color o diseño..."
+            placeholder="Talle, color y diseño. Ej: M, negro, logo centrado"
             value={customer.notes}
             maxLength={1200}
             onChange={(event) => setCustomer({ ...customer, notes: event.target.value })}
@@ -277,7 +267,7 @@ export function Storefront({
             {isSubmitting ? 'Registrando pedido…' : 'Enviar por WhatsApp'} <MessageCircle size={18} />
           </button>
           <small className="fine">
-            Usaremos tus datos para gestionar el pedido y los conservaremos hasta un año.
+            Usaremos tus datos para gestionar el pedido.
             El pedido se confirma al coordinar los detalles.
           </small>
         </form>
