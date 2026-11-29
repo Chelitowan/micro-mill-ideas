@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { seedProducts } from './data/products';
+import { sortProducts } from './data/productGroups';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { Storefront } from './components/Storefront';
@@ -103,9 +104,12 @@ function App() {
     };
   }, [adminOpen, admin]);
 
-  const visibleProducts = products.filter((product) =>
-    product.active &&
-    (product.name + product.category).toLowerCase().includes(search.toLowerCase())
+  const visibleProducts = useMemo(
+    () => sortProducts(products.filter((product) =>
+      product.active &&
+      (product.name + product.category).toLowerCase().includes(search.toLowerCase())
+    )),
+    [products, search]
   );
   const total = useMemo(
     () => cart.reduce((sum, item) => {
@@ -139,7 +143,7 @@ function App() {
       const updated = exists
         ? current.map((item) => item.id === savedProduct.id ? savedProduct : item)
         : [...current, savedProduct];
-      return updated.sort((first, second) => first.id - second.id);
+      return sortProducts(updated);
     });
   }
 

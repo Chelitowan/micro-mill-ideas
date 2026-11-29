@@ -465,6 +465,39 @@ h2 {
   width: 190px;
 }
 
+.catalogGroups {
+  max-width: 1180px;
+  margin: auto;
+  display: grid;
+  gap: 42px;
+}
+
+.productGroup .products {
+  margin: 0;
+}
+
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.groupHead h3 {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.groupHead span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
 .products {
   max-width: 1180px;
   margin: auto;

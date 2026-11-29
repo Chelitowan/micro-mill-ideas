@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ShoppingBag, Search, Plus, Minus, MessageCircle, ImagePlus } from 'lucide-react';
 import { resolveProductImage } from '../data/products';
+import { groupProducts } from '../data/productGroups';
 import { formatMoney } from '../utils/format';
 import { buildWhatsappUrl } from '../utils/whatsapp';
 
@@ -22,6 +23,9 @@ export function Storefront({
   const [orderError, setOrderError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [whatsappLink, setWhatsappLink] = useState('');
+  const groups = productsLoading || productsError || !visibleProducts.length
+    ? []
+    : groupProducts(visibleProducts);
 
   function changeQuantity(id, delta) {
     setCart((current) =>
@@ -124,67 +128,83 @@ export function Storefront({
           </label>
         </div>
 
-        <div className="products">
+        <div className="catalogGroups">
           {productsLoading ? (
             <p className="empty" role="status">Cargando catálogo…</p>
           ) : productsError ? (
             <p className="formError" role="alert">{productsError}</p>
-          ) : visibleProducts.length ? visibleProducts.map((product, index) => {
-            const quantity = cart.find((item) => item.id === product.id)?.qty ?? 0;
+          ) : groups.length ? groups.map((group, groupIndex) => {
+            const offset = groups
+              .slice(0, groupIndex)
+              .reduce((count, item) => count + item.products.length, 0);
 
             return (
-              <article
-                className="product"
-                key={product.id}
-                style={{ '--product-index': index }}
-              >
-                <div className="productImage">
-                  {product.image ? (
-                    <img src={resolveProductImage(product.image)} alt={product.name} />
-                  ) : (
-                    <div className="placeholder">
-                      <ImagePlus size={30} />
-                      <span>M.I.L.L. Ideas</span>
-                    </div>
-                  )}
-                  <span className="tag">PERSONALIZABLE</span>
+              <section className="productGroup" key={group.key} aria-labelledby={`group-${group.key}`}>
+                <div className="groupHead">
+                  <h3 id={`group-${group.key}`}>{group.label}</h3>
+                  <span>{group.products.length} {group.products.length === 1 ? 'producto' : 'productos'}</span>
                 </div>
-                <div className="productInfo">
-                  <span className="category">{product.category}</span>
-                  <h3>{product.name}</h3>
-                  <p>{product.description}</p>
-                  <div className="productBottom">
-                    <strong>{product.price ? formatMoney(product.price) : 'Consultar precio'}</strong>
-                    {quantity > 0 ? (
-                      <div className="qty productQty" role="group" aria-label={`Cantidad de ${product.name}`}>
-                        <button
-                          type="button"
-                          onClick={() => changeQuantity(product.id, -1)}
-                          aria-label={`Restar una unidad de ${product.name}`}
-                        >
-                          <Minus size={16} />
-                        </button>
-                        <span aria-live="polite" aria-atomic="true">{quantity}</span>
-                        <button
-                          type="button"
-                          onClick={() => onAddToCart(product)}
-                          aria-label={`Agregar otra unidad de ${product.name}`}
-                        >
-                          <Plus size={16} />
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        className="add"
-                        onClick={() => onAddToCart(product)}
-                        aria-label={`Agregar ${product.name}`}
+                <div className="products">
+                  {group.products.map((product, index) => {
+                    const quantity = cart.find((item) => item.id === product.id)?.qty ?? 0;
+
+                    return (
+                      <article
+                        className="product"
+                        key={product.id}
+                        style={{ '--product-index': offset + index }}
                       >
-                        <Plus size={19} />
-                      </button>
-                    )}
-                  </div>
+                        <div className="productImage">
+                          {product.image ? (
+                            <img src={resolveProductImage(product.image)} alt={product.name} />
+                          ) : (
+                            <div className="placeholder">
+                              <ImagePlus size={30} />
+                              <span>M.I.L.L. Ideas</span>
+                            </div>
+                          )}
+                          <span className="tag">PERSONALIZABLE</span>
+                        </div>
+                        <div className="productInfo">
+                          <span className="category">{product.category}</span>
+                          <h3>{product.name}</h3>
+                          <p>{product.description}</p>
+                          <div className="productBottom">
+                            <strong>{product.price ? formatMoney(product.price) : 'Consultar precio'}</strong>
+                            {quantity > 0 ? (
+                              <div className="qty productQty" role="group" aria-label={`Cantidad de ${product.name}`}>
+                                <button
+                                  type="button"
+                                  onClick={() => changeQuantity(product.id, -1)}
+                                  aria-label={`Restar una unidad de ${product.name}`}
+                                >
+                                  <Minus size={16} />
+                                </button>
+                                <span aria-live="polite" aria-atomic="true">{quantity}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => onAddToCart(product)}
+                                  aria-label={`Agregar otra unidad de ${product.name}`}
+                                >
+                                  <Plus size={16} />
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                className="add"
+                                onClick={() => onAddToCart(product)}
+                                aria-label={`Agregar ${product.name}`}
+                              >
+                                <Plus size={19} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
-              </article>
+              </section>
             );
           }) : (
             <p className="empty">No encontramos productos para esa búsqueda.</p>
