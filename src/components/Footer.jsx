@@ -10,8 +10,8 @@ export function Footer({ onAdminOpen }) {
         </span>
       </div>
       <p>Tu idea, lo hacemos REAL.</p>
-      <a href={`https://wa.me/${WA_NUMBER}`} target="_blank" rel="noreferrer">
-        WhatsApp · 11 5856-9290
+      <a href={`https://wa.me/${WA_NUMBER}`} target="_blank" rel="noopener noreferrer">
+        Hacé clic acá para escribirnos
       </a>
       <small className="footerMeta">
         <button
