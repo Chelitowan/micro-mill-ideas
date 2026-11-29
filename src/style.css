@@ -975,6 +975,14 @@ footer small {
 .orderCardTop {
   display: flex;
   justify-content: space-between;
+  gap: 12px;
+}
+
+.orderCardTop > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
 }
 
 .orderCardTop small,
