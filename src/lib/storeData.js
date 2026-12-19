@@ -4,6 +4,7 @@ import {
   MAX_PRODUCT_IMAGES,
   MAX_PRODUCT_IMAGE_SIZE
 } from '../utils/productImages';
+import { PRODUCT_GROUP_OPTIONS } from '../data/productGroups';
 
 function getClient() {
   if (!supabase) {
@@ -24,6 +25,7 @@ function validateProduct(product) {
   const category = typeof product.category === 'string' ? product.category.trim() : '';
   const description = typeof product.description === 'string' ? product.description.trim() : '';
   const price = Number(product.price);
+  const group = typeof product.group === 'string' ? product.group : '';
   const images = Array.isArray(product.images) ? product.images : [];
   const image = typeof product.image === 'string' ? product.image.trim() : '';
 
@@ -32,6 +34,9 @@ function validateProduct(product) {
   }
   if (!Number.isFinite(price) || price < 0 || price > 9999999999.99) {
     throw new Error('Ingresá un precio válido.');
+  }
+  if (!PRODUCT_GROUP_OPTIONS.some((option) => option.value === group)) {
+    throw new Error('Elegí una sección válida para el producto.');
   }
   if (images.length > MAX_PRODUCT_IMAGES) {
     throw new Error(`Cada producto puede tener hasta ${MAX_PRODUCT_IMAGES} fotos.`);
@@ -47,6 +52,7 @@ function validateProduct(product) {
   return {
     name,
     category,
+    product_group: group,
     description,
     price,
     image,
@@ -78,13 +84,14 @@ function validateProductImage(image) {
 export async function fetchProducts() {
   const { data, error } = await getClient()
     .from('products')
-    .select('id, name, category, description, price, image, images, active')
+    .select('id, name, category, description, price, image, images, product_group, active')
     .order('id');
 
   throwIfError(error, 'No se pudo cargar el catálogo');
 
   return data.map((product) => ({
     ...product,
+    group: product.product_group || undefined,
     price: Number(product.price),
     active: Boolean(product.active)
   }));
@@ -139,7 +146,7 @@ export async function saveProduct(product) {
       ? client.from('products').insert(values)
       : client.from('products').update(values).eq('id', product.id);
     const { data, error } = await query
-      .select('id, name, category, description, price, image, images, active')
+      .select('id, name, category, description, price, image, images, product_group, active')
       .single();
 
     throwIfError(error, 'No se pudo guardar el producto');
@@ -185,6 +192,7 @@ export async function saveProduct(product) {
   return {
     product: {
       ...savedData,
+      group: savedData.product_group,
       price: Number(savedData.price),
       active: Boolean(savedData.active)
     },
@@ -210,6 +218,38 @@ export async function deactivateProduct(id) {
 
   throwIfError(error, 'No se pudo ocultar el producto');
   if (!data) throw new Error('No se encontró el producto para ocultarlo.');
+}
+
+export async function deleteProduct(id, images = []) {
+  const client = getClient();
+  const { data, error } = await client
+    .from('products')
+    .delete()
+    .eq('id', id)
+    .select('id')
+    .single();
+
+  throwIfError(error, 'No se pudo eliminar el producto');
+  if (!data) throw new Error('No se encontró el producto para eliminar.');
+
+  const imagePaths = images
+    .filter((image) => typeof image === 'string' && image.startsWith(`${productImagesBucket}/`))
+    .map((image) => image.slice(productImagesBucket.length + 1));
+  if (!imagePaths.length) return '';
+
+  try {
+    const { error: removeError } = await client.storage
+      .from(productImagesBucket)
+      .remove(imagePaths);
+    if (removeError) {
+      return `El producto se eliminó, pero algunas fotos quedaron en el almacenamiento: ${removeError.message}`;
+    }
+  } catch (removeError) {
+    const message = removeError instanceof Error ? removeError.message : 'Error desconocido';
+    return `El producto se eliminó, pero algunas fotos quedaron en el almacenamiento: ${message}`;
+  }
+
+  return '';
 }
 
 export async function fetchOrders() {

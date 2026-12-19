@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Package, ClipboardList, Plus, Trash2, X, ImagePlus } from 'lucide-react';
+import { Package, ClipboardList, Plus, Trash2, X, ImagePlus, EyeOff } from 'lucide-react';
 import { getProductImages, resolveProductImage } from '../data/products';
+import { getProductGroup, PRODUCT_GROUP_OPTIONS } from '../data/productGroups';
 import { isSupabaseConfigured, supabase, supabaseConfigMessage } from '../lib/supabase';
 import { formatMoney, formatPriceInput, parsePriceInput } from '../utils/format';
 import {
@@ -8,6 +9,13 @@ import {
   MAX_PRODUCT_IMAGES,
   MAX_PRODUCT_IMAGE_SIZE
 } from '../utils/productImages';
+
+function getDefaultCategory(group) {
+  if (group === 'textil') return 'Prendas';
+  if (group === 'metal') return 'Metal';
+  if (group === 'otros') return 'Accesorios';
+  return 'Objetos';
+}
 
 export function AdminPanel({
   isLoggedIn,
@@ -19,6 +27,7 @@ export function AdminPanel({
   productsError,
   onSaveProduct,
   onDeactivateProduct,
+  onDeleteProduct,
   orders,
   ordersLoading,
   ordersError,
@@ -100,6 +109,19 @@ export function AdminPanel({
   async function saveProduct(event) {
     event.preventDefault();
     setActionError('');
+    const duplicate = products.find((product) =>
+      product.id !== editing.id &&
+      product.name.trim().toLowerCase() === editing.name.trim().toLowerCase() &&
+      getProductGroup(product) === editing.group
+    );
+    if (duplicate) {
+      const groupLabel = PRODUCT_GROUP_OPTIONS.find((option) => option.value === editing.group)?.label;
+      setActionError(
+        `"${duplicate.name}" ya tiene una tarjeta en ${groupLabel}. Elegilo en "Tipo de producto" para sumar fotos a esa tarjeta.`
+      );
+      return;
+    }
+
     const price = parsePriceInput(editing.price);
     if (!Number.isFinite(price) || price < 0 || price > 9999999999.99) {
       setActionError('Ingresá un precio válido. Ejemplo: 23.000 o 23.000,50.');
@@ -136,6 +158,7 @@ export function AdminPanel({
     setEditing({
       name: '',
       category: 'Prendas',
+      group: 'textil',
       price: formatPriceInput(0),
       description: '',
       image: '',
@@ -149,9 +172,15 @@ export function AdminPanel({
     setActionError('');
     setEditing({
       ...product,
+      group: getProductGroup(product),
       images: getProductImages(product),
       price: formatPriceInput(product.price)
     });
+  }
+
+  function selectProductType(event) {
+    const product = products.find((item) => String(item.id) === event.target.value);
+    if (product) startEditingProduct(product);
   }
 
   function addProductImages(event) {
@@ -211,6 +240,20 @@ export function AdminPanel({
     }
   }
 
+  async function removeProduct(product) {
+    if (!window.confirm(
+      `¿Eliminar "${product.name}" definitivamente? Los pedidos anteriores conservarán la descripción y el precio del producto.`
+    )) return;
+    setActionError('');
+
+    try {
+      const warning = await onDeleteProduct(product);
+      if (warning) setActionError(warning);
+    } catch (error) {
+      setActionError(error.message);
+    }
+  }
+
   async function changeOrderStatus(orderId, status) {
     setActionError('');
     try {
@@ -239,6 +282,16 @@ export function AdminPanel({
       setActionError(error.message);
     }
   }
+
+  const existingTypes = editing && !editing.id
+    ? products
+        .filter((product) => getProductGroup(product) === editing.group)
+        .filter((product, index, matches) =>
+          matches.findIndex((match) =>
+            match.name.trim().toLowerCase() === product.name.trim().toLowerCase()
+          ) === index
+        )
+    : [];
 
   return (
     <main className="adminPage">
@@ -313,14 +366,46 @@ export function AdminPanel({
               {editing && (
                 <form ref={editFormRef} className="editForm" onSubmit={saveProduct}>
                   <div className="editGrid">
+                    <label className="adminField">
+                      <span>Sección del catálogo</span>
+                      <select
+                        value={editing.group}
+                        onChange={(event) => {
+                          const group = event.target.value;
+                          setEditing((current) => ({
+                            ...current,
+                            group,
+                            category: current.id ? current.category : getDefaultCategory(group)
+                          }));
+                        }}
+                      >
+                        {PRODUCT_GROUP_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {!editing.id && (
+                      <label className="adminField">
+                        <span>Tipo de producto</span>
+                        <select value="new" onChange={selectProductType}>
+                          <option value="new">Crear un tipo nuevo</option>
+                          {existingTypes.map((product) => (
+                            <option key={product.id} value={product.id}>
+                              {product.name}{product.active ? '' : ' · Oculto'}
+                            </option>
+                          ))}
+                        </select>
+                        <small>Si ya existe, elegilo para sumar fotos a su tarjeta.</small>
+                      </label>
+                    )}
                     <input
-                      placeholder="Nombre"
+                      placeholder="Tipo o nombre del producto"
                       value={editing.name}
                       onChange={(event) => setEditing({ ...editing, name: event.target.value })}
                       required
                     />
                     <input
-                      placeholder="Categoría"
+                      placeholder="Categoría (ej: Prendas)"
                       value={editing.category}
                       onChange={(event) => setEditing({ ...editing, category: event.target.value })}
                     />
@@ -437,13 +522,25 @@ export function AdminPanel({
                       <button type="button" className="outline" onClick={() => startEditingProduct(product)}>
                         Editar
                       </button>
+                      {product.active && (
+                        <button
+                          type="button"
+                          className="outline adminProductAction"
+                          aria-label={`Ocultar ${product.name}`}
+                          title="Ocultar del catálogo"
+                          onClick={() => hideProduct(product)}
+                        >
+                          <EyeOff size={16} />
+                        </button>
+                      )}
                       <button
                         type="button"
-                        className="danger"
-                        aria-label={`Ocultar ${product.name}`}
-                        onClick={() => hideProduct(product)}
+                        className="danger adminProductAction"
+                        aria-label={`Eliminar ${product.name}`}
+                        title="Eliminar definitivamente"
+                        onClick={() => removeProduct(product)}
                       >
-                        <X size={16} />
+                        <Trash2 size={16} />
                       </button>
                     </div>
                   ))}

@@ -1,12 +1,15 @@
-const GROUP_ORDER = ['textil', 'polimero', 'ceramica', 'metal', 'otros'];
+export const PRODUCT_GROUP_OPTIONS = [
+  { value: 'textil', label: 'Textil' },
+  { value: 'polimero', label: 'Polímero' },
+  { value: 'ceramica', label: 'Cerámica' },
+  { value: 'metal', label: 'Metal' },
+  { value: 'otros', label: 'Otros' }
+];
 
-const GROUP_LABELS = {
-  textil: 'Textil',
-  polimero: 'Polímero',
-  ceramica: 'Cerámica',
-  metal: 'Metal',
-  otros: 'Otros'
-};
+const GROUP_ORDER = PRODUCT_GROUP_OPTIONS.map(({ value }) => value);
+const GROUP_LABELS = Object.fromEntries(
+  PRODUCT_GROUP_OPTIONS.map(({ value, label }) => [value, label])
+);
 
 // Si un producto nuevo cae en "Otros" pero debe estar en otra sección,
 // agregá su nombre exacto acá (en minúsculas).

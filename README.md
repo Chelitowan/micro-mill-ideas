@@ -24,14 +24,16 @@ pedidos ni ingresar al panel.
 3. Ejecuta también `supabase/migrations/20261219100000_product_image_gallery.sql` en SQL Editor.
    Si el sitio ya estaba conectado a Supabase, aplica esta segunda migración para habilitar la
    galería y el almacenamiento de fotos.
-4. Crea el usuario administrador desde **Authentication → Users**. Desactiva los registros
+4. Ejecuta `supabase/migrations/20261219110000_product_sections_and_deletion.sql` para habilitar
+   la selección de sección y la eliminación de productos desde el panel.
+5. Crea el usuario administrador desde **Authentication → Users**. Desactiva los registros
    públicos si no son necesarios.
-5. En **SQL Editor**, asigna ese usuario como administrador ejecutando
+6. En **SQL Editor**, asigna ese usuario como administrador ejecutando
    `supabase/admin_user.sql`. Ya incluye el correo `chelitowan@hotmail.com`
    y una consulta de verificación. Para usar otro correo, cambiá la dirección
    en ese archivo.
 
-6. Copia `.env.example` a `.env.local` y completa:
+7. Copia `.env.example` a `.env.local` y completa:
 
    ```env
    VITE_SUPABASE_URL=https://tu-proyecto.supabase.co
@@ -42,7 +44,7 @@ pedidos ni ingresar al panel.
    `service_role`, claves secretas ni contraseñas en archivos `VITE_*`, en el repositorio o en el
    navegador.
 
-7. Ejecuta `npm run dev`, inicia sesión desde el botón de copyright del pie de página y completa
+8. Ejecuta `npm run dev`, inicia sesión desde el botón de copyright del pie de página y completa
    los precios restantes en Administración antes de aceptar pedidos reales.
    Los precios se cargan en formato argentino: `23.000` significa veintitrés mil y los decimales
    se escriben con coma (`23.000,50`). Para verificar la conversión, ejecuta `npm test`.

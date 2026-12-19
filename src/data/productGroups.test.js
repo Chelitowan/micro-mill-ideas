@@ -48,6 +48,14 @@ test('respeta un grupo asignado explícitamente', () => {
   assert.equal(getProductGroup({ name: 'Taza rara', group: 'ceramica', category: 'Objetos' }), 'ceramica');
 });
 
+test('agrupa por la sección elegida aunque el nombre sugiera otra', () => {
+  const products = [
+    { id: 1, name: 'Remera de algodón', category: 'Prendas', group: 'otros' }
+  ];
+
+  assert.deepEqual(groupProducts(products).map((group) => group.key), ['otros']);
+});
+
 test('ordena textil, polímero, cerámica, metal y otros en ese orden', () => {
   const products = [
     product(24, 'Chop esmerilado', 'Objetos'),

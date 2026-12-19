@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { seedProducts } from './data/products';
+import { getProductImages, seedProducts } from './data/products';
 import { sortProducts } from './data/productGroups';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
@@ -10,6 +10,7 @@ import { isSupabaseConfigured, supabase } from './lib/supabase';
 import {
   createOrder,
   deactivateProduct,
+  deleteProduct,
   deleteOrder,
   fetchOrders,
   fetchProducts,
@@ -155,6 +156,12 @@ function App() {
     );
   }
 
+  async function handleDeleteProduct(product) {
+    const warning = await deleteProduct(product.id, getProductImages(product));
+    setProducts((current) => current.filter((item) => item.id !== product.id));
+    return warning;
+  }
+
   async function handleCreateOrder(order) {
     return createOrder(order);
   }
@@ -218,6 +225,7 @@ function App() {
           productsError={productsError}
           onSaveProduct={handleSaveProduct}
           onDeactivateProduct={handleDeactivateProduct}
+          onDeleteProduct={handleDeleteProduct}
           orders={orders}
           ordersLoading={ordersLoading}
           ordersError={ordersError}
