@@ -1,4 +1,6 @@
 import almohadonImage from '../../img/almohadon-30x30.jpg';
+import { supabase, productImagesBucket } from '../lib/supabase';
+import { getProductImages as getImages } from '../utils/productImages';
 
 const catalogImages = import.meta.glob('../../img/catalogo/*.{png,jpg,jpeg,webp,PNG,JPG,JPEG,WEBP}', {
   eager: true,
@@ -35,9 +37,19 @@ function getBundledImage(imageName) {
 
 export function resolveProductImage(image) {
   if (!image) return '';
+  if (image.startsWith(`${productImagesBucket}/`)) {
+    const path = image.slice(productImagesBucket.length + 1);
+    return supabase
+      ? supabase.storage.from(productImagesBucket).getPublicUrl(path).data.publicUrl
+      : image;
+  }
   if (/^(https?:|data:image\/|blob:)/i.test(image)) return image;
 
   return getBundledImage(image) || image;
+}
+
+export function getProductImages(product) {
+  return getImages(product);
 }
 
 function createProduct(id, name, category, description, sourceFile, imageFile = sourceFile) {

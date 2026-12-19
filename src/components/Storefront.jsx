@@ -1,9 +1,142 @@
-import { useState } from 'react';
-import { ShoppingBag, Search, Plus, Minus, MessageCircle, ImagePlus } from 'lucide-react';
-import { resolveProductImage } from '../data/products';
+import { useEffect, useRef, useState } from 'react';
+import { ShoppingBag, Search, Plus, Minus, MessageCircle, ImagePlus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { getProductImages, resolveProductImage } from '../data/products';
 import { groupProducts } from '../data/productGroups';
 import { formatMoney } from '../utils/format';
 import { buildWhatsappUrl } from '../utils/whatsapp';
+
+function ProductCard({ product, quantity, productIndex, onAddToCart, onChangeQuantity }) {
+  const [imageIndex, setImageIndex] = useState(0);
+  const touchStartX = useRef(null);
+  const images = getProductImages(product);
+
+  useEffect(() => {
+    setImageIndex((current) => Math.min(current, Math.max(images.length - 1, 0)));
+  }, [images.length]);
+
+  function showPreviousImage() {
+    setImageIndex((current) => (current - 1 + images.length) % images.length);
+  }
+
+  function showNextImage() {
+    setImageIndex((current) => (current + 1) % images.length);
+  }
+
+  function handleTouchStart(event) {
+    touchStartX.current = event.changedTouches[0].clientX;
+  }
+
+  function handleTouchEnd(event) {
+    if (touchStartX.current === null) return;
+    const distance = event.changedTouches[0].clientX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(distance) < 45 || images.length < 2) return;
+    if (distance > 0) showPreviousImage();
+    else showNextImage();
+  }
+
+  return (
+    <article
+      className="product"
+      style={{ '--product-index': productIndex }}
+    >
+      <div
+        className="productImage"
+        role="group"
+        aria-label={`Fotos de ${product.name}`}
+        aria-roledescription="carrusel"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        {images.length ? (
+          <div className="productSlides" style={{ transform: `translateX(-${imageIndex * 100}%)` }}>
+            {images.map((image, index) => (
+              <div className="productSlide" key={`${image}-${index}`} aria-hidden={index !== imageIndex}>
+                <img
+                  src={resolveProductImage(image)}
+                  alt={`${product.name}${images.length > 1 ? `, foto ${index + 1} de ${images.length}` : ''}`}
+                  loading="lazy"
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="placeholder">
+            <ImagePlus size={30} />
+            <span>M.I.L.L. Ideas</span>
+          </div>
+        )}
+        {images.length > 1 && (
+          <>
+            <button
+              type="button"
+              className="productImageNav previous"
+              aria-label={`Foto anterior de ${product.name}`}
+              onClick={showPreviousImage}
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <button
+              type="button"
+              className="productImageNav next"
+              aria-label={`Foto siguiente de ${product.name}`}
+              onClick={showNextImage}
+            >
+              <ChevronRight size={20} />
+            </button>
+            <span className="productImageCount" aria-live="polite">
+              {imageIndex + 1}/{images.length}
+            </span>
+            <div className="productImageDots" aria-hidden="true">
+              {images.map((image, index) => (
+                <span
+                  className={index === imageIndex ? 'selected' : ''}
+                  key={`${image}-dot-${index}`}
+                />
+              ))}
+            </div>
+          </>
+        )}
+        <span className="tag">PERSONALIZABLE</span>
+      </div>
+      <div className="productInfo">
+        <span className="category">{product.category}</span>
+        <h3>{product.name}</h3>
+        <p>{product.description}</p>
+        <div className="productBottom">
+          <strong>{product.price ? formatMoney(product.price) : 'Consultar precio'}</strong>
+          {quantity > 0 ? (
+            <div className="qty productQty" role="group" aria-label={`Cantidad de ${product.name}`}>
+              <button
+                type="button"
+                onClick={() => onChangeQuantity(product.id, -1)}
+                aria-label={`Restar una unidad de ${product.name}`}
+              >
+                <Minus size={16} />
+              </button>
+              <span aria-live="polite" aria-atomic="true">{quantity}</span>
+              <button
+                type="button"
+                onClick={() => onAddToCart(product)}
+                aria-label={`Agregar otra unidad de ${product.name}`}
+              >
+                <Plus size={16} />
+              </button>
+            </div>
+          ) : (
+            <button
+              className="add"
+              onClick={() => onAddToCart(product)}
+              aria-label={`Agregar ${product.name}`}
+            >
+              <Plus size={19} />
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
 
 export function Storefront({
   visibleProducts,
@@ -145,64 +278,16 @@ export function Storefront({
                   <span>{group.products.length} {group.products.length === 1 ? 'producto' : 'productos'}</span>
                 </div>
                 <div className="products">
-                  {group.products.map((product, index) => {
-                    const quantity = cart.find((item) => item.id === product.id)?.qty ?? 0;
-
-                    return (
-                      <article
-                        className="product"
-                        key={product.id}
-                        style={{ '--product-index': offset + index }}
-                      >
-                        <div className="productImage">
-                          {product.image ? (
-                            <img src={resolveProductImage(product.image)} alt={product.name} />
-                          ) : (
-                            <div className="placeholder">
-                              <ImagePlus size={30} />
-                              <span>M.I.L.L. Ideas</span>
-                            </div>
-                          )}
-                          <span className="tag">PERSONALIZABLE</span>
-                        </div>
-                        <div className="productInfo">
-                          <span className="category">{product.category}</span>
-                          <h3>{product.name}</h3>
-                          <p>{product.description}</p>
-                          <div className="productBottom">
-                            <strong>{product.price ? formatMoney(product.price) : 'Consultar precio'}</strong>
-                            {quantity > 0 ? (
-                              <div className="qty productQty" role="group" aria-label={`Cantidad de ${product.name}`}>
-                                <button
-                                  type="button"
-                                  onClick={() => changeQuantity(product.id, -1)}
-                                  aria-label={`Restar una unidad de ${product.name}`}
-                                >
-                                  <Minus size={16} />
-                                </button>
-                                <span aria-live="polite" aria-atomic="true">{quantity}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => onAddToCart(product)}
-                                  aria-label={`Agregar otra unidad de ${product.name}`}
-                                >
-                                  <Plus size={16} />
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                className="add"
-                                onClick={() => onAddToCart(product)}
-                                aria-label={`Agregar ${product.name}`}
-                              >
-                                <Plus size={19} />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
+                  {group.products.map((product, index) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      quantity={cart.find((item) => item.id === product.id)?.qty ?? 0}
+                      productIndex={offset + index}
+                      onAddToCart={onAddToCart}
+                      onChangeQuantity={changeQuantity}
+                    />
+                  ))}
                 </div>
               </section>
             );

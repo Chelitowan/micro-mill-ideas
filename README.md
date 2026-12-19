@@ -21,14 +21,17 @@ pedidos ni ingresar al panel.
    `supabase/fix_all.sql`: borra el esquema viejo y ya incluye esta migración.
    Antes de hacerlo confirmá que no haya pedidos reales; en la reparación inicial
    había 0 pedidos y 0 items.
-3. Crea el usuario administrador desde **Authentication → Users**. Desactiva los registros
+3. Ejecuta también `supabase/migrations/20261219100000_product_image_gallery.sql` en SQL Editor.
+   Si el sitio ya estaba conectado a Supabase, aplica esta segunda migración para habilitar la
+   galería y el almacenamiento de fotos.
+4. Crea el usuario administrador desde **Authentication → Users**. Desactiva los registros
    públicos si no son necesarios.
-4. En **SQL Editor**, asigna ese usuario como administrador ejecutando
+5. En **SQL Editor**, asigna ese usuario como administrador ejecutando
    `supabase/admin_user.sql`. Ya incluye el correo `chelitowan@hotmail.com`
    y una consulta de verificación. Para usar otro correo, cambiá la dirección
    en ese archivo.
 
-5. Copia `.env.example` a `.env.local` y completa:
+6. Copia `.env.example` a `.env.local` y completa:
 
    ```env
    VITE_SUPABASE_URL=https://tu-proyecto.supabase.co
@@ -39,7 +42,7 @@ pedidos ni ingresar al panel.
    `service_role`, claves secretas ni contraseñas en archivos `VITE_*`, en el repositorio o en el
    navegador.
 
-6. Ejecuta `npm run dev`, inicia sesión desde el botón de copyright del pie de página y completa
+7. Ejecuta `npm run dev`, inicia sesión desde el botón de copyright del pie de página y completa
    los precios restantes en Administración antes de aceptar pedidos reales.
    Los precios se cargan en formato argentino: `23.000` significa veintitrés mil y los decimales
    se escriben con coma (`23.000,50`). Para verificar la conversión, ejecuta `npm test`.
@@ -74,6 +77,7 @@ migración.
 - El catálogo inicial y las imágenes de demostración están definidos en `src/data/products.js`.
 - El catálogo se agrupa en secciones: Textil, Polímero, Cerámica, Metal y Otros. Las reglas están en `src/data/productGroups.js` y usan nombre, descripción y categoría, así que los productos nuevos se acomodan automáticamente. Si uno cae en una sección incorrecta, agregá su nombre exacto a `NAME_OVERRIDES` en ese archivo.
 - Una vez conectado Supabase, el catálogo y sus precios se administran desde el panel.
-- Las imágenes incluidas se resuelven desde `img/catalogo/`; el panel también acepta una URL HTTPS
-  o una clave/nombre de imagen.
+- Las imágenes incluidas se resuelven desde `img/catalogo/`. Desde Administración podés elegir
+  fotos de la galería del teléfono o archivos, con hasta 10 imágenes de 8 MB por producto. Las fotos
+  cargadas se publican en el catálogo para que puedan verse desde cualquier dispositivo.
 - Verifica el número de WhatsApp publicado antes del lanzamiento en `src/config.js`.

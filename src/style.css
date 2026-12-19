@@ -86,7 +86,8 @@ a {
 }
 
 .brand .ideas {
-  display: block;
+  display: flex;
+  justify-content: space-between;
   width: 100%;
   margin-top: 2px;
   font-family: 'Rajdhani', sans-serif;
@@ -95,11 +96,6 @@ a {
   color: var(--yellow);
   letter-spacing: 0;
   text-indent: 0;
-}
-
-.top .brand .ideas {
-  display: flex;
-  justify-content: space-between;
 }
 
 .outline {
@@ -541,6 +537,20 @@ h2 {
   position: relative;
   display: grid;
   place-items: center;
+  touch-action: pan-y;
+}
+
+.productSlides {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  transition: transform .3s ease;
+}
+
+.productSlide {
+  position: relative;
+  flex: 0 0 100%;
+  min-width: 0;
 }
 
 .productImage img {
@@ -554,6 +564,68 @@ h2 {
 
 .product:hover .productImage img {
   transform: scale(1.035);
+}
+
+.productImageNav {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #ffffff36;
+  border-radius: 50%;
+  background: #101410c9;
+  color: #fff;
+  transform: translateY(-50%);
+}
+
+.productImageNav.previous {
+  left: 10px;
+}
+
+.productImageNav.next {
+  right: 10px;
+}
+
+.productImageCount {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: #101410c9;
+  color: #fff;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.productImageDots {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 1px;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  padding: 14px;
+}
+
+.productImageDots span {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: #ffffff9c;
+  transition: background .2s ease;
+}
+
+.productImageDots span.selected {
+  background: var(--green);
 }
 
 .placeholder {
@@ -923,6 +995,119 @@ footer small {
   border: 1px solid var(--line);
   border-radius: 9px;
   margin: 20px 0;
+}
+
+.imageManager {
+  margin: 18px 0;
+}
+
+.imageManagerHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.imageManagerHeading > div {
+  display: grid;
+  gap: 4px;
+}
+
+.imageManagerHeading strong {
+  font-size: 13px;
+}
+
+.imageManagerHeading small,
+.imageHint {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.imageManagerHeading > span {
+  color: var(--green);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.imagePicker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 15px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--green);
+  cursor: pointer;
+  font-size: 13px;
+  overflow: hidden;
+}
+
+.imagePicker:hover {
+  border-color: var(--green);
+}
+
+.imagePicker:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+.imagePicker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.imagePicker.disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.imagePreviews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.imagePreview {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #101410;
+}
+
+.imagePreview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.imagePreview .danger {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+}
+
+.imageHint {
+  display: block;
+  margin-top: 8px;
 }
 
 .editGrid {

@@ -137,7 +137,7 @@ function App() {
   }
 
   async function handleSaveProduct(product) {
-    const savedProduct = await saveProduct(product);
+    const { product: savedProduct, warning } = await saveProduct(product);
     setProducts((current) => {
       const exists = current.some((item) => item.id === savedProduct.id);
       const updated = exists
@@ -145,6 +145,7 @@ function App() {
         : [...current, savedProduct];
       return sortProducts(updated);
     });
+    return warning;
   }
 
   async function handleDeactivateProduct(id) {

@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Package, ClipboardList, Plus, Trash2, X } from 'lucide-react';
+import { Package, ClipboardList, Plus, Trash2, X, ImagePlus } from 'lucide-react';
+import { getProductImages, resolveProductImage } from '../data/products';
 import { isSupabaseConfigured, supabase, supabaseConfigMessage } from '../lib/supabase';
 import { formatMoney, formatPriceInput, parsePriceInput } from '../utils/format';
+import {
+  getProductImageContentType,
+  MAX_PRODUCT_IMAGES,
+  MAX_PRODUCT_IMAGE_SIZE
+} from '../utils/productImages';
 
 export function AdminPanel({
   isLoggedIn,
@@ -27,8 +33,18 @@ export function AdminPanel({
   const [loginPending, setLoginPending] = useState(false);
   const [savingProduct, setSavingProduct] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [pendingImages, setPendingImages] = useState([]);
+  const pendingImagesRef = useRef([]);
   const editFormRef = useRef(null);
   const editingId = editing?.id;
+
+  useEffect(() => {
+    pendingImagesRef.current = pendingImages;
+  }, [pendingImages]);
+
+  useEffect(() => () => {
+    pendingImagesRef.current.forEach((image) => URL.revokeObjectURL(image.preview));
+  }, []);
 
   useEffect(() => {
     if (!editFormRef.current) return;
@@ -92,17 +108,96 @@ export function AdminPanel({
 
     setSavingProduct(true);
     try {
-      await onSaveProduct({
+      const warning = await onSaveProduct({
         ...editing,
+        images: editing.images,
+        imageFiles: pendingImages.map((image) => image.file),
         price,
         active: editing.active !== false
       });
       setEditing(null);
+      clearPendingImages();
+      if (warning) setActionError(warning);
     } catch (error) {
       setActionError(error.message);
     } finally {
       setSavingProduct(false);
     }
+  }
+
+  function clearPendingImages() {
+    pendingImages.forEach((image) => URL.revokeObjectURL(image.preview));
+    setPendingImages([]);
+  }
+
+  function startNewProduct() {
+    clearPendingImages();
+    setActionError('');
+    setEditing({
+      name: '',
+      category: 'Prendas',
+      price: formatPriceInput(0),
+      description: '',
+      image: '',
+      images: [],
+      active: true
+    });
+  }
+
+  function startEditingProduct(product) {
+    clearPendingImages();
+    setActionError('');
+    setEditing({
+      ...product,
+      images: getProductImages(product),
+      price: formatPriceInput(product.price)
+    });
+  }
+
+  function addProductImages(event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (!files.length) return;
+
+    const availableSlots = MAX_PRODUCT_IMAGES - editing.images.length - pendingImages.length;
+    if (files.length > availableSlots) {
+      setActionError(`Podés agregar ${Math.max(availableSlots, 0)} foto${availableSlots === 1 ? '' : 's'} más. El máximo es ${MAX_PRODUCT_IMAGES} por producto.`);
+      return;
+    }
+
+    const unsupported = files.find((file) =>
+      !getProductImageContentType(file) ||
+      file.size === 0 ||
+      file.size > MAX_PRODUCT_IMAGE_SIZE
+    );
+    if (unsupported) {
+      setActionError(unsupported.size === 0
+        ? `"${unsupported.name}" está vacía.`
+        : unsupported.size > MAX_PRODUCT_IMAGE_SIZE
+        ? `"${unsupported.name}" supera el límite de 8 MB.`
+        : `"${unsupported.name}" no es compatible. Usá JPG, PNG, WebP o HEIC.`);
+      return;
+    }
+
+    setActionError('');
+    setPendingImages((current) => [
+      ...current,
+      ...files.map((file) => ({ file, preview: URL.createObjectURL(file) }))
+    ]);
+  }
+
+  function removePendingImage(index) {
+    setPendingImages((current) => {
+      const removed = current[index];
+      URL.revokeObjectURL(removed.preview);
+      return current.filter((_, itemIndex) => itemIndex !== index);
+    });
+  }
+
+  function cancelProductEdit() {
+    setEditing(null);
+    clearPendingImages();
+    setActionError('');
   }
 
   async function hideProduct(product) {
@@ -209,14 +304,7 @@ export function AdminPanel({
                 <button
                   type="button"
                   className="primary"
-                  onClick={() => setEditing({
-                    name: '',
-                    category: 'Prendas',
-                    price: formatPriceInput(0),
-                    description: '',
-                    image: '',
-                    active: true
-                  })}
+                  onClick={startNewProduct}
                 >
                   <Plus size={17} /> Nuevo
                 </button>
@@ -249,15 +337,66 @@ export function AdminPanel({
                           : current;
                       })}
                     />
-                    <input
-                      placeholder="URL HTTPS o nombre de imagen local"
-                      value={editing.image}
-                      onChange={(event) => setEditing({ ...editing, image: event.target.value })}
-                    />
                   </div>
                   <small className="priceHint">
                     Formato argentino: punto para miles y coma para decimales. Ej: 23.000 o 23.000,50
                   </small>
+                  <div className="imageManager">
+                    <div className="imageManagerHeading">
+                      <div>
+                        <strong>Fotos del producto</strong>
+                        <small>Elegí imágenes de Fotos o Archivos. Podés cargar hasta 10.</small>
+                      </div>
+                      <span>{editing.images.length + pendingImages.length}/{MAX_PRODUCT_IMAGES}</span>
+                    </div>
+                    <label className={`imagePicker${savingProduct || editing.images.length + pendingImages.length >= MAX_PRODUCT_IMAGES ? ' disabled' : ''}`}>
+                      <ImagePlus size={18} />
+                      <span>Elegir fotos</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={addProductImages}
+                        disabled={savingProduct || editing.images.length + pendingImages.length >= MAX_PRODUCT_IMAGES}
+                      />
+                    </label>
+                    {(editing.images.length > 0 || pendingImages.length > 0) && (
+                      <div className="imagePreviews">
+                        {editing.images.map((image, index) => (
+                          <div className="imagePreview" key={`${image}-${index}`}>
+                            <img src={resolveProductImage(image)} alt={`Foto ${index + 1} del producto`} />
+                            <button
+                              type="button"
+                              className="danger"
+                              aria-label={`Quitar foto ${index + 1}`}
+                              onClick={() => setEditing((current) => ({
+                                ...current,
+                                images: current.images.filter((_, itemIndex) => itemIndex !== index)
+                              }))}
+                              disabled={savingProduct}
+                            >
+                              <X size={15} />
+                            </button>
+                          </div>
+                        ))}
+                        {pendingImages.map((image, index) => (
+                          <div className="imagePreview" key={image.preview}>
+                            <img src={image.preview} alt={`Foto nueva ${index + 1}`} />
+                            <button
+                              type="button"
+                              className="danger"
+                              aria-label={`Quitar foto nueva ${index + 1}`}
+                              onClick={() => removePendingImage(index)}
+                              disabled={savingProduct}
+                            >
+                              <X size={15} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <small className="imageHint">JPG, PNG, WebP o HEIC · máximo 8 MB cada foto</small>
+                  </div>
                   <textarea
                     placeholder="Descripción"
                     value={editing.description}
@@ -273,9 +412,9 @@ export function AdminPanel({
                   </label>
                   <div className="formActions">
                     <button className="primary" disabled={savingProduct}>
-                      {savingProduct ? 'Guardando…' : 'Guardar'}
+                      {savingProduct ? 'Guardando fotos…' : 'Guardar'}
                     </button>
-                    <button type="button" className="outline" disabled={savingProduct} onClick={() => setEditing(null)}>
+                    <button type="button" className="outline" disabled={savingProduct} onClick={cancelProductEdit}>
                       Cancelar
                     </button>
                   </div>
@@ -295,7 +434,7 @@ export function AdminPanel({
                           {product.category} · {product.price ? formatMoney(product.price) : 'Precio a consultar'} · {product.active ? 'Visible' : 'Oculto'}
                         </small>
                       </div>
-                      <button type="button" className="outline" onClick={() => setEditing({ ...product, price: formatPriceInput(product.price) })}>
+                      <button type="button" className="outline" onClick={() => startEditingProduct(product)}>
                         Editar
                       </button>
                       <button
